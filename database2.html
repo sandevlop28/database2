@@ -1,0 +1,216 @@
+create  database employee;
+use employee;
+
+
+CREATE TABLE Departments (
+    DepartmentId INT PRIMARY KEY,
+    DepartmentName NVARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Employees (
+    EmployeeId INT PRIMARY KEY,
+    EmployeeName NVARCHAR(100) NOT NULL,
+    DepartmentId INT NULL REFERENCES Departments(DepartmentId),
+    Salary DECIMAL(12,2) NULL
+);
+
+INSERT INTO Departments VALUES
+(101, 'IT'),
+(102, 'HR'),
+(103, 'Finance'),
+(104, 'Marketing');
+
+INSERT INTO Employees VALUES
+(1, 'Arun', 101, 25000),
+(2, 'Kumar', 102, 35000),
+(3, 'Priya', 101, 45000),
+(4, 'Ravi', 103, 35000),
+(5, 'Divya', 102, 50000),
+(6, 'Arun', 101, 25000),
+(7, 'Karthik', NULL, 30000),
+(8, 'Meena', 103, NULL);
+
+SELECT EmployeeName, DepartmentId, Salary
+FROM Employees
+WHERE Salary BETWEEN 25000 AND 40000
+  AND DepartmentId IS NOT NULL
+  AND DepartmentId <> 101;
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+ORDER BY Salary DESC, EmployeeName ASC;
+
+
+SELECT EmployeeId, EmployeeName, DepartmentId, Salary
+FROM Employees
+WHERE DepartmentId IS NULL OR Salary IS NULL;
+
+
+SELECT Employees.EmployeeName, Departments.DepartmentName, Employees.Salary
+FROM Employees
+INNER JOIN Departments
+ON Employees.DepartmentId = Departments.DepartmentId;
+
+
+SELECT Employees.EmployeeName, Departments.DepartmentName, Employees.Salary
+FROM Employees
+LEFT JOIN Departments
+ON Employees.DepartmentId = Departments.DepartmentId;
+
+
+SELECT Departments.DepartmentName
+FROM Departments
+LEFT JOIN Employees
+ON Departments.DepartmentId = Employees.DepartmentId
+WHERE Employees.EmployeeId IS NULL;
+
+
+SELECT Departments.DepartmentName,
+       COUNT(Employees.EmployeeId) AS EmployeeCount,
+       COALESCE(SUM(Employees.Salary), 0) AS TotalSalary,
+       AVG(Employees.Salary) AS AverageSalary
+FROM Departments
+LEFT JOIN Employees
+ON Departments.DepartmentId = Employees.DepartmentId
+GROUP BY Departments.DepartmentName;
+
+
+SELECT Departments.DepartmentName, COUNT(*) AS EmployeeCount
+FROM Departments
+INNER JOIN Employees
+ON Departments.DepartmentId = Employees.DepartmentId
+GROUP BY Departments.DepartmentName
+HAVING COUNT(*) > 2;
+
+
+SELECT EmployeeName, DepartmentId, Salary, COUNT(*) AS Copies
+FROM Employees
+GROUP BY EmployeeName, DepartmentId, Salary
+HAVING COUNT(*) > 1;
+
+
+SELECT MAX(Salary) AS SecondHighestSalary
+FROM Employees
+WHERE Salary < (SELECT MAX(Salary) FROM Employees);
+
+
+SELECT EmployeeName, Salary
+FROM Employees
+WHERE Salary > (SELECT AVG(Salary) FROM Employees);
+
+
+SELECT Employees.EmployeeName, Departments.DepartmentName, Employees.Salary
+FROM Employees
+INNER JOIN Departments
+ON Employees.DepartmentId = Departments.DepartmentId
+WHERE Employees.Salary = (
+    SELECT MAX(E2.Salary)
+    FROM Employees AS E2
+    WHERE E2.DepartmentId = Employees.DepartmentId
+);
+
+DELIMITER //
+
+CREATE PROCEDURE TransferEmployee1()
+BEGIN
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    UPDATE Employees
+    SET DepartmentId = 102
+    WHERE EmployeeId = 1 AND DepartmentId = 101;
+
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Employee 1 is not in IT';
+    END IF;
+
+    UPDATE Employees
+    SET Salary = Salary + 5000
+    WHERE EmployeeId = 1 AND Salary IS NOT NULL;
+
+    IF ROW_COUNT() <> 1 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Salary update failed';
+    END IF;
+
+    COMMIT;
+END //
+
+DELIMITER ;
+
+CALL TransferEmployee1();
+
+SELECT * FROM Employees WHERE EmployeeId = 1;
+
+ALTER TABLE Employees
+ADD CONSTRAINT fk_emp_dept
+FOREIGN KEY (DepartmentId)
+REFERENCES Departments(DepartmentId);
+
+
+SELECT DISTINCT Salary FROM Employees ORDER BY Salary;
+SELECT COUNT(DISTINCT Salary) AS DistinctSalaryCount FROM Employees;
+
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+ORDER BY Salary DESC, EmployeeId ASC
+LIMIT 3;
+
+
+SELECT EmployeeId, EmployeeName, Salary
+FROM Employees
+ORDER BY Salary DESC, EmployeeId ASC
+LIMIT 3 OFFSET 3;
+
+USE employee;
+
+SELECT *
+FROM Employees
+WHERE EmployeeName LIKE 'A%'
+   OR EmployeeName LIKE '%a';
+
+SELECT
+    CONCAT(UPPER(e.EmployeeName), ' - ',
+           COALESCE(d.DepartmentName, 'Unassigned')) AS EmployeeDepartment,
+    CHAR_LENGTH(e.EmployeeName) AS NameLength
+FROM Employees AS e
+LEFT JOIN Departments AS d
+    ON e.DepartmentId = d.DepartmentId
+ORDER BY e.EmployeeId;
+
+SELECT
+    e.EmployeeId,
+    e.EmployeeName,
+    COALESCE(d.DepartmentName, 'Unassigned') AS Department,
+    COALESCE(e.Salary, 0) AS Salary
+FROM Employees AS e
+LEFT JOIN Departments AS d
+    ON e.DepartmentId = d.DepartmentId;
+    
+SELECT
+    e.EmployeeId,
+    e.EmployeeName,
+    COALESCE(d.DepartmentName, 'Unassigned') AS Department,
+    e.Salary,
+    ROW_NUMBER() OVER (
+        PARTITION BY e.DepartmentId
+        ORDER BY e.Salary DESC, e.EmployeeId
+    ) AS RowNum,
+    RANK() OVER (
+        PARTITION BY e.DepartmentId
+        ORDER BY e.Salary DESC
+    ) AS SalaryRank,
+    DENSE_RANK() OVER (
+        PARTITION BY e.DepartmentId
+        ORDER BY e.Salary DESC
+    ) AS DenseSalaryRank
+FROM Employees AS e
+LEFT JOIN Departments AS d
+    ON e.DepartmentId = d.DepartmentId
+ORDER BY Department, e.Salary DESC, e.EmployeeId;
