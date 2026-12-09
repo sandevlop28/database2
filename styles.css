@@ -1,0 +1,24 @@
+#hello{
+    font-size: large;
+    text-align: center;
+}
+.counterlabel{
+    text-align: center;
+    font-size: large;
+    color: aqua;
+}
+
+.increase :hover{
+    background-color: aqua;
+    color: black;
+
+}
+
+.decrease :hover{
+    background-color: aqua;
+    color: black;
+}
+.reset :hover{
+    background-color: aqua;
+    color: black;
+}
