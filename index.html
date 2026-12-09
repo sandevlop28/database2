@@ -1,3 +1,4 @@
+<<<<<<< HEAD
  <!-- <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,3 +17,121 @@
     <script src="index.js"></script>
 </body>
 </html> -->
+=======
+create  database employees;
+use employees;
+
+CREATE TABLE Departments (DepartmentId INT PRIMARY KEY, 
+DepartmentName NVARCHAR(100) NOT NULL);	
+
+					
+CREATE TABLE Employees 
+(EmployeeId INT PRIMARY KEY,
+ EmployeeName NVARCHAR(100) NOT NULL,
+ DepartmentId INT NULL REFERENCES Departments(DepartmentId), 
+ Salary DECIMAL(12,2) NULL);	
+ 
+ 
+INSERT INTO Departments VALUES (101,'IT'),(102,'HR'),(103,'Finance'),(104,'Marketing');		
+
+				
+INSERT INTO Employees VALUES (1,'Arun',101,25000),
+(2,'Kumar',102,35000),
+(3,'Priya',101,45000),
+(4,'Ravi',103,35000),
+(5,'Divya',102,50000),
+(6,'Arun',101,25000),
+(7,'Karthik',NULL,30000),
+(8,'Meena',103,NULL);
+
+select * from  employees;
+
+INSERT INTO Employees (EmployeeId, EmployeeName, DepartmentId, Salary)
+VALUES (7, 'Karthik', NULL, 30000);
+
+
+SELECT e.EmployeeName, e.Salary
+FROM Employees e
+JOIN Departments d ON e.DepartmentId = d.DepartmentId
+WHERE e.Salary BETWEEN 25000 AND 40000
+  AND d.DepartmentName <> 'IT';
+
+SELECT *
+FROM Employees
+ORDER BY Salary DESC, EmployeeName ASC;
+
+SELECT *
+FROM Employees
+WHERE DepartmentId IS NULL
+   OR Salary IS NULL;
+
+SELECT e.EmployeeName, d.DepartmentName, e.Salary
+FROM Employees e
+JOIN Departments d ON e.DepartmentId = d.DepartmentId;
+
+SELECT d.DepartmentId, d.DepartmentName
+FROM Departments d
+LEFT JOIN Employees e ON d.DepartmentId = e.DepartmentId
+WHERE e.EmployeeId IS NULL;
+
+SELECT d.DepartmentName,
+       COUNT(e.EmployeeId) AS EmployeeCount,
+       COALESCE(SUM(e.Salary), 0) AS TotalSalary,
+       AVG(e.Salary) AS AverageSalary
+FROM Departments d
+LEFT JOIN Employees e ON d.DepartmentId = e.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName;
+
+SELECT d.DepartmentName, COUNT(e.EmployeeId) AS EmployeeCount
+FROM Departments d
+JOIN Employees e ON d.DepartmentId = e.DepartmentId
+GROUP BY d.DepartmentId, d.DepartmentName
+HAVING COUNT(e.EmployeeId) > 2;
+
+SELECT EmployeeName, DepartmentId, Salary,
+       COUNT(*) AS DuplicateCount
+FROM Employees
+GROUP BY EmployeeName, DepartmentId, Salary
+HAVING COUNT(*) > 1;
+
+SELECT MAX(Salary) AS SecondHighestSalary
+FROM Employees
+WHERE Salary < (SELECT MAX(Salary) FROM Employees);
+
+SELECT EmployeeName, Salary
+FROM Employees
+WHERE Salary > (SELECT AVG(Salary) FROM Employees);
+
+SELECT e.EmployeeName, d.DepartmentName, e.Salary
+FROM Employees e
+JOIN Departments d ON e.DepartmentId = d.DepartmentId
+WHERE e.Salary = (
+    SELECT MAX(e2.Salary)
+    FROM Employees e2
+    WHERE e2.DepartmentId = e.DepartmentId
+);
+
+UPDATE Employees e
+JOIN Departments d ON e.DepartmentId = d.DepartmentId
+SET e.Salary = CASE
+    WHEN d.DepartmentName = 'IT' THEN e.Salary * 1.10
+    WHEN d.DepartmentName = 'HR' THEN e.Salary * 1.05
+END
+WHERE d.DepartmentName IN ('IT', 'HR')
+  AND e.EmployeeId > 0;
+  
+  START TRANSACTION;
+
+UPDATE Employees
+SET DepartmentId = 102,
+    Salary = Salary + 5000
+WHERE EmployeeId = 1
+  AND DepartmentId = 101;
+
+SELECT ROW_COUNT() AS RowsChanged;
+
+SELECT EmployeeId, EmployeeName, DepartmentId, Salary
+FROM Employees
+WHERE EmployeeId = 1;
+COMMIT;
+>>>>>>> cd480c58b74f1166111c0e0dd568927564f22437
